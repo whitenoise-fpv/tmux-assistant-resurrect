@@ -20,7 +20,8 @@ function detect_tool(line) {
 	tool_at = 1
 	if (first == "claude" || first == "copilot" || first == "opencode" ||
 	    first == "codex" || first == "pi" || first == "omp" || first == "grok" ||
-	    first == "agy" || first == "vibe" || first == "vibe-rs") {
+	    first == "agy" || first == "vibe" || first == "vibe-rs" ||
+	    first == "yapl") {
 		tool = first
 		# Vibe's uv shim execs the versioned `vibe-rs` binary; both map to
 		# the canonical tool name `vibe`. See detect_tool in lib-detect.sh.
@@ -47,7 +48,7 @@ function detect_tool(line) {
 			tool = "vibe"
 		} else if (!(tool == "claude" || tool == "copilot" || tool == "opencode" ||
 		             tool == "codex" || tool == "pi" || tool == "omp" || tool == "grok" ||
-		             tool == "agy" || tool == "vibe")) return ""
+		             tool == "agy" || tool == "vibe" || tool == "yapl")) return ""
 		tool_at = 2
 	} else {
 		return ""

@@ -73,6 +73,14 @@ assert_eq "no false positive yaplx" "" "$(detect_tool 'yaplx bar')"
 assert_eq "unrelated binary"     ""     "$(detect_tool 'vim README.md')"
 assert_eq "path arg is not yapl" ""     "$(detect_tool 'vim /tmp/yapl')"
 
+echo "== lib-detect.awk (the production single-pass detector) =="
+awk_detect() { printf '%s\n' "$1" | awk -v classify_only=1 -f "$REPO_DIR/scripts/lib-detect.awk"; }
+assert_eq "awk: bare yapl" "yapl" "$(awk_detect 'yapl')"
+assert_eq "awk: abs path" "yapl" "$(awk_detect '/opt/yapl/target/release/yapl --model m')"
+assert_eq "awk: runtime-launched script" "yapl" "$(awk_detect 'bash /opt/bin/yapl')"
+assert_eq "awk: no false positive yaplx" "" "$(awk_detect 'yaplx bar')"
+assert_eq "awk: unrelated binary" "" "$(awk_detect 'vim README.md')"
+
 echo "== get_yapl_session: --resume in process args (chicken-and-egg) =="
 assert_eq "--resume <id>" "$SID_NEW" "$(get_yapl_session 4242 "yapl --resume $SID_NEW" "$WORK")"
 assert_eq "--resume=<id>" "$SID_NEW" "$(get_yapl_session 4242 "yapl --resume=$SID_NEW" "$WORK")"
