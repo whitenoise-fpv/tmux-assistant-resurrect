@@ -23,6 +23,7 @@
 | Codex/OpenCode/Pi session ID missing (python3 methods) | The save hook auto-detects `python3` in common locations. If your setup uses a non-standard path, set it in tmux: `set-environment -g PATH "/your/python3/dir:$PATH"` |
 | Restore launches but assistant says "session not found" | The session ID may have expired. This is normal — start a fresh session and the next save will pick up the new ID |
 | Assistants launch twice after restore | Make sure assistants are **not** listed in `@resurrect-processes` — the plugin handles all resuming via the post-restore hook |
+| Resume command shows up as chat input after restore | Two overlapping restore runs each typed the command; the second copy was buffered in the pty while the TUI started and got read as a prompt. The hook now serializes runs via `<resurrect-dir>/.assistant-restore.lock` — a second run exits before typing. Check what triggered the second restore (e.g. `@continuum-restore` auto-restore alongside a manual restore binding) |
 | `just test` fails with Docker errors | Ensure Docker is running and you have network access (the image pulls npm packages) |
 
 ## Limitations

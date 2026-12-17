@@ -27,6 +27,46 @@ LOG_FILE="${RESURRECT_DIR}/assistant-restore.log"
 # rotation and log() live in lib-log.sh, shared with the save hook. Keep the
 # umask private for everything else this hook creates, too.
 umask 077
+
+# Single-instance lock. Two overlapping restore runs -- tmux-continuum's
+# auto-restore colliding with another restore.sh invocation seconds later is
+# the realistic case -- would each type every resume command into its pane.
+# The first copy is executed by the pane shell and starts the assistant; the
+# second copy arrives while the shell already waits on the starting TUI, so
+# it stays in the pty buffer and the assistant reads it as chat input on
+# startup (seen 2026-12: resume commands posted into resumed sessions). The
+# losing run's log is also unreliable next to the winner's (log rotation moves
+# the file out from under the winner's fd), which is why the second run exits
+# before opening any log. mkdir(2) is atomic, so exactly one run wins; a lock
+# whose recorded pid is gone is stale (crashed run) and gets taken over once.
+LOCK_DIR="${RESURRECT_DIR}/.assistant-restore.lock"
+lock_acquired=0
+mkdir -p "$RESURRECT_DIR" 2>/dev/null || true
+for _lock_attempt in 1 2; do
+	if mkdir "$LOCK_DIR" 2>/dev/null; then
+		lock_acquired=1
+		break
+	fi
+	_lock_pid=""
+	if [ -r "${LOCK_DIR}/pid" ]; then
+		_lock_pid="$(cat "${LOCK_DIR}/pid" 2>/dev/null || true)"
+	fi
+	case "$_lock_pid" in
+	'' | *[!0-9]*) ;;
+	*)
+		if ! kill -0 "$_lock_pid" 2>/dev/null; then
+			rm -rf "$LOCK_DIR"
+		fi
+		;;
+	esac
+done
+if [ "$lock_acquired" != 1 ]; then
+	printf '%s\n' "tmux-assistant-resurrect: another restore run holds ${LOCK_DIR}, skipping" >&2
+	exit 0
+fi
+printf '%s\n' "$$" >"${LOCK_DIR}/pid"
+trap 'rm -rf "$LOCK_DIR"' EXIT
+
 open_assistant_log "$LOG_FILE" restore
 
 # Best-effort mitigation for boot flows where tmux-continuum restores the

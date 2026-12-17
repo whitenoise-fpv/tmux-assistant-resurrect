@@ -79,6 +79,18 @@ delivers those bytes as keystrokes, where no quoting stops a CR or ^C from
 reaching the pane's line editor. Tab and newline inside `cli_args` are exempt,
 because that field is word-split before anything is typed.
 
+Restore runs are serialized with an atomic `mkdir` lock
+(`<resurrect-dir>/.assistant-restore.lock`, recording the holder's pid). A
+second overlapping run — tmux-continuum's auto-restore colliding with another
+`restore.sh` invocation is the realistic case — exits before typing or even
+opening the log. Without the lock both runs would type every resume command:
+the first copy starts the assistant, the second arrives while the pane shell
+already waits on the starting TUI, stays in the pty buffer, and the assistant
+reads it as chat input at startup. The losing run's log would also be
+unreliable next to the winner's, because log rotation moves the file out from
+under the winner's fd. A lock whose recorded pid is gone (crashed run) is
+taken over once.
+
 ## Repository structure
 
 ```
